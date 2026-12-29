@@ -1,2 +1,25 @@
+# Local settings and secrets
 /config/config.local.php
-.env
+/.env
+/framework/.env
+
+# Dependencies
+/framework/vendor/
+/framework/node_modules/
+
+# Laravel generated files
+/framework/bootstrap/cache/*.php
+/framework/public/hot
+/framework/public/storage
+/framework/storage/logs/*
+/framework/storage/framework/cache/data/*
+/framework/storage/framework/sessions/*
+/framework/storage/framework/testing/*
+/framework/storage/framework/views/*
+/framework/.phpunit.cache
+/framework/.phpunit.result.cache
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
