@@ -3,34 +3,59 @@
 @section('title', 'Dashboard')
 
 @section('content')
-<div class="page-title mb-4">
-    <p class="text-warning text-uppercase fw-bold small mb-2">Laravel · Bootstrap</p>
-    <h1 class="display-6 fw-bold mb-1">Welcome, {{ $user->name }}!</h1>
-    <p class="text-secondary mb-0">Your GYMRAT dashboard is connected to the gymrat_db MySQL database.</p>
-</div>
+<div class="dashboard-view">
+    <header class="dashboard-heading mb-4">
+        <div>
+            <p class="dashboard-eyebrow">{{ strtoupper($user->role) }} DASHBOARD</p>
+            <h1>Welcome, {{ $user->role === 'member' ? 'Member' : ucfirst($user->role) }}!</h1>
+            <p class="dashboard-subtitle">{{ $user->role === 'member' ? 'Here is your gym progress overview.' : 'Here is your gym management overview.' }}</p>
+        </div>
+        <span class="dashboard-date">{{ now()->format('M j, Y') }}</span>
+    </header>
 
-<div class="row g-3">
-    @if($user->role === 'admin')
-        <div class="col-12 col-md-6 col-xl-3"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Total Members</p><strong>{{ number_format($stats['members']) }}</strong></div></div></div>
-        <div class="col-12 col-md-6 col-xl-3"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Total Staff</p><strong>{{ number_format($stats['staff']) }}</strong></div></div></div>
-        <div class="col-12 col-md-6 col-xl-3"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Today’s Check-ins</p><strong>{{ number_format($stats['check_ins']) }}</strong></div></div></div>
-        <div class="col-12 col-md-6 col-xl-3"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Paid This Month</p><strong>₱{{ number_format((float) $stats['payments'], 2) }}</strong></div></div></div>
-    @elseif($user->role === 'staff')
-        <div class="col-12 col-md-6"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Today’s Check-ins</p><strong>{{ number_format($stats['check_ins']) }}</strong></div></div></div>
-        <div class="col-12 col-md-6"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Paid This Month</p><strong>₱{{ number_format((float) $stats['payments'], 2) }}</strong></div></div></div>
-    @else
-        <div class="col-12 col-md-6"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Account Type</p><strong>{{ ucfirst($user->role) }}</strong></div></div></div>
-        <div class="col-12 col-md-6"><div class="stat-card card h-100"><div class="card-body"><p class="text-secondary mb-2">Latest Weight</p><strong>{{ $latestWeight !== null ? number_format((float) $latestWeight, 1) . ' kg' : '—' }}</strong></div></div></div>
-    @endif
-</div>
+    <section class="row g-3 dashboard-stats" aria-label="Your gym summary">
+        @foreach($cards as $card)
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card stat-card dashboard-stat-card h-100">
+                    <div class="card-body">
+                        <p class="dashboard-stat-label">{{ $card['label'] }}</p>
+                        <strong class="dashboard-stat-value">{{ $card['value'] }}</strong>
+                        <small class="dashboard-stat-detail">{{ $card['detail'] }}</small>
+                    </div>
+                </article>
+            </div>
+        @endforeach
+    </section>
 
-<section class="card welcome-panel mt-4">
-    <div class="card-body p-4">
-        <h2 class="h5 fw-bold">Framework is ready</h2>
-        <p class="text-secondary mb-3">This Laravel app uses Bootstrap components and your existing GYMRAT user roles.</p>
-        @if(in_array($user->role, ['admin', 'staff'], true))
-            <a class="btn btn-warning fw-bold" href="/members">Open Members</a>
-        @endif
-    </div>
-</section>
+    <section class="row g-3 mt-1" aria-label="Dashboard overview">
+        <div class="col-12 col-xl-8" id="recent-activity">
+            <article class="card dashboard-panel h-100">
+                <div class="card-body p-4">
+                    <div class="dashboard-panel-heading"><div><h2>Overview</h2><p>Recent activity</p></div><span class="dashboard-live-dot" aria-label="Live account activity"></span></div>
+                    @forelse($activities as $activity)
+                        <div class="dashboard-activity-row">
+                            <span class="dashboard-activity-check" aria-hidden="true">✓</span>
+                            <div class="dashboard-activity-copy"><strong>{{ $activity['title'] }}</strong><small>{{ $activity['detail'] }}</small></div>
+                            <time>{{ $activity['time'] }}</time>
+                        </div>
+                    @empty
+                        <p class="dashboard-empty mb-0">Your recent gym activity will appear here.</p>
+                    @endforelse
+                </div>
+            </article>
+        </div>
+        <div class="col-12 col-xl-4">
+            <article class="card dashboard-panel h-100">
+                <div class="card-body p-4">
+                    <div class="dashboard-panel-heading"><div><h2>Quick Links</h2><p>Jump to a section</p></div></div>
+                    <nav class="dashboard-quick-links" aria-label="Dashboard quick links">
+                        @foreach($quickLinks as $link)
+                            <a href="{{ $link['url'] }}"><span>{{ $link['label'] }}</span><b aria-hidden="true">›</b></a>
+                        @endforeach
+                    </nav>
+                </div>
+            </article>
+        </div>
+    </section>
+</div>
 @endsection

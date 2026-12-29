@@ -30,10 +30,11 @@ try {
         'email' => $email,
         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
     ]);
-    sign_in_user(['id' => (int) $connection->lastInsertId(), 'name' => $name, 'email' => $email]);
 } catch (Throwable $exception) {
     set_flash('error', 'Could not create your account. Check the database setup and try again.');
     redirect('register.php');
 }
 
-redirect('index.php');
+$_SESSION['registered_email'] = $email;
+set_flash('success', 'Account created successfully. Log in with your new account.');
+redirect('login.php');

@@ -9,20 +9,20 @@ $action = (string) ($_GET['action'] ?? '');
 $modules = [
     'members' => ['roles' => ['admin', 'staff'], 'title' => 'Members', 'description' => 'Manage gym members and their information.', 'list' => 'Members list', 'columns' => ['Member Name', 'Contact', 'Membership', 'Status'], 'add' => 'Register Member'],
     'membership' => ['roles' => ['admin', 'staff'], 'title' => 'Membership', 'description' => 'Manage membership plans and member subscriptions.', 'list' => 'Membership list', 'columns' => [], 'add' => 'Add Plan'],
-    'payments' => ['roles' => ['admin', 'staff'], 'title' => 'Payments', 'description' => 'Track member payments and payment status.', 'list' => 'Payments list', 'columns' => ['Member', 'Payment Date', 'Method', 'Amount', 'Status'], 'add' => 'Record Payment'],
+    'payments' => ['roles' => ['admin', 'staff'], 'title' => 'Payments', 'description' => 'Track member payments and payment status.', 'list' => 'Payments list', 'columns' => ['Member', 'Payment Date', 'Method', 'Amount (₱)', 'Status'], 'add' => 'Record Payment'],
     'attendance' => ['roles' => ['admin', 'staff'], 'title' => 'Attendance', 'description' => 'Monitor member check-ins and attendance history.', 'list' => 'Attendance list', 'columns' => ['Member', 'Date', 'Check-in', 'Check-out', 'Status'], 'add' => 'Record Attendance'],
     'workouts' => ['roles' => ['admin', 'staff'], 'title' => 'Workout Plans', 'description' => 'Create and manage workout plans for members.', 'list' => 'Workout Plans list', 'columns' => ['Plan Name', 'Target', 'Duration', 'Assigned Members', 'Status'], 'add' => 'Create Plan'],
     'goals' => ['roles' => ['admin', 'member'], 'title' => 'Fitness Goals', 'description' => 'Track personal fitness goals and progress.', 'list' => 'Fitness Goals list', 'columns' => ['Goal', 'Target', 'Target Date', 'Progress', 'Status'], 'add' => 'Add Goal'],
     'progress' => ['roles' => ['admin', 'member'], 'title' => 'Fitness Progress', 'description' => 'Track weight changes by day.', 'list' => 'Weight Progress', 'columns' => ['Day', 'Weight'], 'add' => 'Add Weight'],
     'food' => ['roles' => ['admin', 'member'], 'title' => 'Food Recommendations', 'description' => 'Explore food suggestions for fitness goals.', 'list' => 'Food Recommendations list', 'columns' => ['Recommendation', 'Category', 'Suggested For', 'Description', 'Status'], 'add' => 'Add Recommendation'],
-    'shop' => ['roles' => ['admin', 'staff', 'member'], 'title' => 'Shop', 'description' => 'Browse gym products and equipment.', 'list' => 'Products', 'columns' => ['Product', 'Price', 'Stock', 'Status'], 'add' => 'Add Product'],
+    'shop' => ['roles' => ['admin', 'staff', 'member'], 'title' => 'Shop', 'description' => 'Browse gym products and equipment.', 'list' => 'Products', 'columns' => ['Photo', 'Product', 'Price (₱)', 'Stock', 'Status'], 'add' => 'Add Product'],
     'reports' => ['roles' => ['admin'], 'title' => 'Reports', 'description' => 'Review gym performance and operational summaries.', 'list' => 'Report preview', 'columns' => []],
     'staff' => ['roles' => ['admin'], 'title' => 'Staff Management', 'description' => 'Manage gym staff accounts and access roles.', 'list' => 'Staff Management list', 'columns' => ['Staff Name', 'Email Address', 'Role', 'Status'], 'add' => 'Add Staff'],
     'profile' => ['roles' => ['member'], 'title' => 'My Profile', 'description' => 'View your personal account information.', 'list' => 'Profile details', 'columns' => []],
-    'my-membership' => ['roles' => ['member'], 'title' => 'My Membership', 'description' => 'View your current membership details.', 'list' => 'My Membership list', 'columns' => ['Plan', 'Start Date', 'End Date', 'Price', 'Status']],
-    'my-payments' => ['roles' => ['member'], 'title' => 'My Payments', 'description' => 'Review your payment history.', 'list' => 'My Payments list', 'columns' => ['Payment Date', 'Description', 'Method', 'Amount', 'Status']],
+    'my-membership' => ['roles' => ['member'], 'title' => 'My Membership', 'description' => 'View your current membership details.', 'list' => 'My Membership list', 'columns' => ['Plan', 'Start Date', 'End Date', 'Price (₱)', 'Status']],
+    'my-payments' => ['roles' => ['member'], 'title' => 'My Payments', 'description' => 'Review your payment history.', 'list' => 'My Payments list', 'columns' => ['Payment Date', 'Description', 'Method', 'Amount (₱)', 'Status']],
     'my-attendance' => ['roles' => ['member'], 'title' => 'My Attendance', 'description' => 'Review your gym visit history.', 'list' => 'My Attendance list', 'columns' => ['Day', 'Check-in', 'Check-out', 'Status']],
-    'my-workouts' => ['roles' => ['member'], 'title' => 'My Workout Plans', 'description' => 'View your assigned workout plans.', 'list' => 'My Workout Plans list', 'columns' => ['Workout', 'Focus', 'Duration', 'Status']],
+    'my-workouts' => ['roles' => ['member'], 'title' => 'My Workout Plans', 'description' => 'Create and follow your personal workout plans.', 'list' => 'My Workout Plans list', 'columns' => ['Workout', 'Focus', 'Schedule', 'Duration', 'Status'], 'add' => 'Add Workout Plan'],
 ];
 
 if (!isset($modules[$view]) || !in_array($role, $modules[$view]['roles'], true)) {
@@ -78,9 +78,9 @@ try {
         $query = $connection->prepare("SELECT p.plan_name, p.duration, p.price, COUNT(mm.id) AS member_count, p.status FROM membership_plans p LEFT JOIN member_memberships mm ON mm.plan_id = p.id AND mm.status = 'Active' WHERE p.plan_name LIKE :search GROUP BY p.id ORDER BY p.created_at DESC");
         $query->execute(['search' => '%' . $searchTerm . '%']);
         foreach ($query->fetchAll() as $record) {
-            $rows[] = [(string) $record['plan_name'], (string) $record['duration'], '$' . number_format((float) $record['price'], 2), (string) $record['member_count'], (string) $record['status']];
+            $rows[] = [(string) $record['plan_name'], (string) $record['duration'], '₱' . number_format((float) $record['price'], 2), (string) $record['member_count'], (string) $record['status']];
         }
-        $module['columns'] = ['Plan', 'Duration', 'Price', 'Members', 'Status'];
+        $module['columns'] = ['Plan', 'Duration', 'Price (₱)', 'Members', 'Status'];
     } elseif (in_array($view, ['membership', 'my-membership'], true)) {
         $sql = 'SELECT u.name, p.plan_name, mm.start_date, mm.end_date, mm.price, mm.status FROM member_memberships mm JOIN users u ON u.id = mm.member_id JOIN membership_plans p ON p.id = mm.plan_id';
         $params = [];
@@ -97,7 +97,7 @@ try {
         $query->execute($params);
         foreach ($query->fetchAll() as $record) {
             $rows[] = $view === 'my-membership'
-                ? [(string) $record['plan_name'], (string) $record['start_date'], (string) $record['end_date'], '$' . number_format((float) $record['price'], 2), (string) $record['status']]
+                ? [(string) $record['plan_name'], (string) $record['start_date'], (string) $record['end_date'], '₱' . number_format((float) $record['price'], 2), (string) $record['status']]
                 : [(string) $record['name'], (string) $record['plan_name'], (string) $record['start_date'], (string) $record['end_date'], (string) $record['status']];
         }
         if ($view === 'membership') {
@@ -120,8 +120,8 @@ try {
         $query->execute($params);
         foreach ($query->fetchAll() as $record) {
             $rows[] = $view === 'my-payments'
-                ? [(string) $record['payment_date'], 'Membership payment', (string) $record['method'], '$' . number_format((float) $record['amount'], 2), (string) $record['status']]
-                : [(string) $record['name'], (string) $record['payment_date'], (string) $record['method'], '$' . number_format((float) $record['amount'], 2), (string) $record['status']];
+                ? [(string) $record['payment_date'], 'Membership payment', (string) $record['method'], '₱' . number_format((float) $record['amount'], 2), (string) $record['status']]
+                : [(string) $record['name'], (string) $record['payment_date'], (string) $record['method'], '₱' . number_format((float) $record['amount'], 2), (string) $record['status']];
         }
     } elseif (in_array($view, ['attendance', 'my-attendance'], true)) {
         $sql = 'SELECT u.name, a.attendance_date, a.check_in, a.check_out, a.status FROM attendance a JOIN users u ON u.id = a.member_id';
@@ -145,10 +145,10 @@ try {
         }
     } elseif (in_array($view, ['workouts', 'my-workouts'], true)) {
         if ($view === 'my-workouts') {
-            $query = $connection->prepare('SELECT w.plan_name, w.target, w.duration, mw.status FROM member_workout_plans mw JOIN workout_plans w ON w.id = mw.workout_plan_id WHERE mw.member_id = :member_id ORDER BY mw.assigned_at DESC');
+            $query = $connection->prepare('SELECT w.plan_name, w.target, w.schedule, w.duration, mw.status FROM member_workout_plans mw JOIN workout_plans w ON w.id = mw.workout_plan_id WHERE mw.member_id = :member_id ORDER BY mw.assigned_at DESC');
             $query->execute(['member_id' => $user['id']]);
             foreach ($query->fetchAll() as $record) {
-                $rows[] = [(string) $record['plan_name'], (string) $record['target'], (string) $record['duration'], (string) $record['status']];
+                $rows[] = [(string) $record['plan_name'], (string) $record['target'], (string) ($record['schedule'] ?? '—'), (string) $record['duration'], (string) $record['status']];
             }
         } else {
             $query = $connection->prepare('SELECT w.id, w.plan_name, w.target, w.duration, w.status, COUNT(mw.id) AS assigned_count FROM workout_plans w LEFT JOIN member_workout_plans mw ON mw.workout_plan_id = w.id WHERE w.plan_name LIKE :search GROUP BY w.id ORDER BY w.created_at DESC');
@@ -201,9 +201,9 @@ try {
             $rows[] = [(string) $record['title'], (string) $record['category'], (string) $record['goal'], (string) $record['description'], (string) $record['status']];
         }
     } elseif ($view === 'shop') {
-        $query = $connection->query("SELECT product_name, price, stock_quantity, status FROM shop_products WHERE status = 'Active' ORDER BY product_name");
+        $query = $connection->query("SELECT product_name, price, stock_quantity, status, image_path FROM shop_products WHERE status = 'Active' ORDER BY product_name");
         foreach ($query->fetchAll() as $record) {
-            $rows[] = [(string) $record['product_name'], '$' . number_format((float) $record['price'], 2), (string) $record['stock_quantity'], (string) $record['status']];
+            $rows[] = [(string) ($record['image_path'] ?? ''), (string) $record['product_name'], '₱' . number_format((float) $record['price'], 2), (string) $record['stock_quantity'], (string) $record['status']];
         }
     } elseif ($view === 'reports') {
         $reportCounts = [
@@ -223,6 +223,7 @@ if ($view === 'members' && $action === 'add') {
     $formFields = [
         ['name' => 'name', 'label' => 'Full Name', 'type' => 'text', 'required' => true],
         ['name' => 'email', 'label' => 'Email Address', 'type' => 'email', 'required' => true],
+        ...($role === 'admin' ? [['name' => 'plan_id', 'label' => 'Membership Plan', 'type' => 'plan-select', 'required' => true]] : []),
         ['name' => 'phone', 'label' => 'Phone Number', 'type' => 'tel'],
         ['name' => 'password', 'label' => 'Temporary Password', 'type' => 'password', 'required' => true],
     ];
@@ -237,7 +238,14 @@ if ($view === 'members' && $action === 'add') {
     $formFields = [
         ['name' => 'plan_name', 'label' => 'Plan Name', 'type' => 'text', 'required' => true],
         ['name' => 'duration', 'label' => 'Duration', 'type' => 'select', 'options' => ['Monthly', 'Quarterly', 'Annual'], 'required' => true],
-        ['name' => 'price', 'label' => 'Price', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
+        ['name' => 'price', 'label' => 'Price (₱)', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
+    ];
+} elseif ($view === 'membership' && $action === 'assign') {
+    $formTitle = 'Add / Renew Membership';
+    $formFields = [
+        ['name' => 'member_id', 'label' => 'Member', 'type' => 'member-select', 'required' => true],
+        ['name' => 'plan_id', 'label' => 'Membership Plan', 'type' => 'plan-select', 'required' => true],
+        ['name' => 'start_date', 'label' => 'Start Date', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true],
     ];
 } elseif ($view === 'membership' && $action === 'add') {
     $formTitle = 'Add Membership';
@@ -251,7 +259,7 @@ if ($view === 'members' && $action === 'add') {
         ['name' => 'member_id', 'label' => 'Member', 'type' => 'member-select', 'required' => true],
         ['name' => 'payment_date', 'label' => 'Payment Date', 'type' => 'date', 'value' => date('Y-m-d'), 'required' => true],
         ['name' => 'method', 'label' => 'Payment Method', 'type' => 'select', 'options' => ['Cash', 'GCash', 'Card', 'Bank Transfer'], 'required' => true],
-        ['name' => 'amount', 'label' => 'Amount', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
+        ['name' => 'amount', 'label' => 'Amount (₱)', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
         ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['Paid', 'Pending'], 'required' => true],
     ];
 } elseif ($view === 'attendance' && $action === 'add') {
@@ -269,6 +277,14 @@ if ($view === 'members' && $action === 'add') {
         ['name' => 'target', 'label' => 'Target', 'type' => 'text', 'required' => true],
         ['name' => 'duration', 'label' => 'Duration', 'type' => 'text', 'placeholder' => '4 weeks', 'required' => true],
         ['name' => 'member_id', 'label' => 'Assign to Member (optional)', 'type' => 'member-select'],
+    ];
+} elseif ($view === 'my-workouts' && $action === 'add' && $role === 'member') {
+    $formTitle = 'Add Workout Plan';
+    $formFields = [
+        ['name' => 'plan_name', 'label' => 'Workout Plan Name', 'type' => 'text', 'required' => true],
+        ['name' => 'target', 'label' => 'Focus', 'type' => 'text', 'placeholder' => 'Strength, cardio, flexibility…', 'required' => true],
+        ['name' => 'schedule', 'label' => 'Schedule', 'type' => 'text', 'placeholder' => 'Mon / Wed / Fri', 'required' => true],
+        ['name' => 'duration', 'label' => 'Duration', 'type' => 'text', 'placeholder' => '4 weeks', 'required' => true],
     ];
 } elseif ($view === 'goals' && $action === 'add') {
     $formFields = [
@@ -305,15 +321,16 @@ if ($view === 'members' && $action === 'add') {
         $formTitle = 'Add Product';
         $formFields = [
             ['name' => 'product_name', 'label' => 'Product Name', 'type' => 'text', 'required' => true],
-            ['name' => 'price', 'label' => 'Price', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
+            ['name' => 'price', 'label' => 'Price (₱)', 'type' => 'number', 'min' => '0.01', 'step' => '0.01', 'required' => true],
             ['name' => 'stock_quantity', 'label' => 'Stock Quantity', 'type' => 'number', 'min' => '0', 'step' => '1', 'required' => true],
+            ['name' => 'product_image', 'label' => 'Product Photo (optional)', 'type' => 'file', 'accept' => 'image/png,image/jpeg,image/webp,image/gif'],
         ];
     }
 }
 
-$isAddForm = $action === 'add' && $formFields !== [];
+$isAddForm = in_array($action, ['add', 'assign'], true) && $formFields !== [];
 if ($view === 'membership' && $role === 'staff') {
-    $module['add'] = 'Add Membership';
+    $module['add'] = 'Add/Renew Membership';
 }
 if ($view === 'shop' && $role === 'staff') {
     $module['add'] = 'Record Sale';
@@ -332,7 +349,8 @@ require __DIR__ . '/includes/header.php';
         <p><?= $isAddForm ? 'Fill in the details below.' : escape($module['description']) ?></p>
     </div>
     <?php if (!$isAddForm && isset($module['add'])): ?>
-        <a class="button button-primary button-heading" href="portal.php?view=<?= escape($view) ?>&action=add">+ <?= escape($module['add']) ?></a>
+        <?php if ($view === 'membership' && $role === 'admin'): ?><a class="button button-secondary button-heading" href="portal.php?view=membership&amp;action=assign">+ Add/Renew Membership</a><?php endif; ?>
+        <a class="button button-primary button-heading" href="portal.php?view=<?= escape($view) ?>&amp;action=<?= $view === 'membership' && $role === 'staff' ? 'assign' : 'add' ?>">+ <?= escape($module['add']) ?></a>
     <?php endif; ?>
 </section>
 
@@ -346,27 +364,37 @@ require __DIR__ . '/includes/header.php';
         <?php if (in_array($view, ['membership', 'payments', 'attendance', 'workouts', 'goals', 'progress'], true) && $memberOptions === [] && $role !== 'member'): ?>
             <div class="flash flash-error">Register a member before adding this record.</div>
         <?php endif; ?>
+        <?php if ($view === 'members' && $role === 'admin' && $planOptions === []): ?>
+            <div class="flash flash-error">Add an active monthly, quarterly, or annual membership plan before registering a member. <a href="portal.php?view=membership&amp;action=add">Add a plan</a></div>
+        <?php endif; ?>
         <?php if ($view === 'membership' && $role === 'staff' && $planOptions === []): ?>
             <div class="flash flash-error">An admin needs to add a membership plan first.</div>
+        <?php endif; ?>
+        <?php if ($view === 'membership' && $action === 'assign' && $planOptions === []): ?>
+            <div class="flash flash-error">An admin needs to add an active monthly, quarterly, or annual plan first.</div>
         <?php endif; ?>
         <?php if ($view === 'shop' && $role === 'staff' && $productOptions === []): ?>
             <div class="flash flash-error">An admin needs to add an in-stock product first.</div>
         <?php endif; ?>
-        <form class="entry-form" action="portal-save.php" method="post">
+        <form class="entry-form" action="portal-save.php" method="post" <?= $view === 'shop' && $role === 'admin' ? 'enctype="multipart/form-data"' : '' ?>>
             <input type="hidden" name="csrf_token" value="<?= escape(csrf_token()) ?>">
             <input type="hidden" name="module" value="<?= escape($view) ?>">
+            <?php if ($view === 'membership'): ?><input type="hidden" name="membership_action" value="<?= escape($action) ?>"><?php endif; ?>
             <div class="entry-fields">
                 <?php foreach ($formFields as $field): ?>
                     <label class="entry-field" for="field-<?= escape($field['name']) ?>">
                         <span><?= escape($field['label']) ?></span>
-                        <?php if ($field['type'] === 'textarea'): ?>
+                        <?php if ($field['type'] === 'file'): ?>
+                            <input class="form-control" id="field-<?= escape($field['name']) ?>" name="<?= escape($field['name']) ?>" type="file" accept="<?= escape((string) ($field['accept'] ?? 'image/*')) ?>" <?= !empty($field['required']) ? 'required' : '' ?>>
+                            <small class="entry-hint">JPG, PNG, WEBP, or GIF · up to 5 MB</small>
+                        <?php elseif ($field['type'] === 'textarea'): ?>
                             <textarea class="form-control" id="field-<?= escape($field['name']) ?>" name="<?= escape($field['name']) ?>" rows="4" <?= !empty($field['required']) ? 'required' : '' ?>></textarea>
                         <?php elseif ($field['type'] === 'select' || $field['type'] === 'member-select' || $field['type'] === 'plan-select' || $field['type'] === 'product-select'): ?>
                             <select class="form-select" id="field-<?= escape($field['name']) ?>" name="<?= escape($field['name']) ?>" <?= !empty($field['required']) ? 'required' : '' ?>>
                                 <option value="">Select <?= escape(strtolower($field['label'])) ?></option>
                                 <?php if ($field['type'] === 'member-select'): foreach ($memberOptions as $option): ?><option value="<?= (int) $option['id'] ?>"><?= escape((string) $option['name']) ?></option><?php endforeach; ?>
-                                <?php elseif ($field['type'] === 'plan-select'): foreach ($planOptions as $option): ?><option value="<?= (int) $option['id'] ?>"><?= escape((string) $option['plan_name']) ?> · <?= escape((string) $option['duration']) ?> · $<?= number_format((float) $option['price'], 2) ?></option><?php endforeach; ?>
-                                <?php elseif ($field['type'] === 'product-select'): foreach ($productOptions as $option): ?><option value="<?= (int) $option['id'] ?>"><?= escape((string) $option['product_name']) ?> · $<?= number_format((float) $option['price'], 2) ?> · <?= (int) $option['stock_quantity'] ?> in stock</option><?php endforeach; ?>
+                                <?php elseif ($field['type'] === 'plan-select'): foreach ($planOptions as $option): ?><option value="<?= (int) $option['id'] ?>"><?= escape((string) $option['plan_name']) ?> · <?= escape((string) $option['duration']) ?> · ₱<?= number_format((float) $option['price'], 2) ?></option><?php endforeach; ?>
+                                <?php elseif ($field['type'] === 'product-select'): foreach ($productOptions as $option): ?><option value="<?= (int) $option['id'] ?>"><?= escape((string) $option['product_name']) ?> · ₱<?= number_format((float) $option['price'], 2) ?> · <?= (int) $option['stock_quantity'] ?> in stock</option><?php endforeach; ?>
                                 <?php else: foreach ($field['options'] as $option): ?><option value="<?= escape($option) ?>"><?= escape($option) ?></option><?php endforeach; endif; ?>
                             </select>
                         <?php else: ?>
@@ -380,7 +408,7 @@ require __DIR__ . '/includes/header.php';
     </section>
 <?php elseif ($view === 'reports'): ?>
     <section class="report-grid" aria-label="Reports">
-        <?php foreach ([['Membership Reports', 'Active member subscriptions.', $reportCounts['members'] ?? 0, 'membership'], ['Attendance Reports', 'Check-ins recorded today.', $reportCounts['attendance'] ?? 0, 'attendance'], ['Payment Reports', 'Total paid amount.', '$' . number_format((float) ($reportCounts['payments'] ?? 0), 2), 'payments'], ['Shop Sales Reports', 'Products sold this month.', $reportCounts['shop'] ?? 0, 'shop']] as [$title, $description, $value, $target]): ?>
+        <?php foreach ([['Membership Reports', 'Active member subscriptions.', $reportCounts['members'] ?? 0, 'membership'], ['Attendance Reports', 'Check-ins recorded today.', $reportCounts['attendance'] ?? 0, 'attendance'], ['Payment Reports', 'Total paid amount.', '₱' . number_format((float) ($reportCounts['payments'] ?? 0), 2), 'payments'], ['Shop Sales Reports', 'Products sold this month.', $reportCounts['shop'] ?? 0, 'shop']] as [$title, $description, $value, $target]): ?>
             <article class="panel report-card"><h2><?= escape($title) ?></h2><p><?= escape($description) ?></p><strong class="report-value"><?= escape((string) $value) ?></strong><a class="button button-secondary" href="portal.php?view=<?= escape($target) ?>">View section</a></article>
         <?php endforeach; ?>
     </section>
@@ -419,7 +447,7 @@ require __DIR__ . '/includes/header.php';
         <?php else: ?>
             <div class="table-wrap panel module-table-wrap"><table class="history-table module-table"><thead><tr><?php foreach ($module['columns'] as $column): ?><th><?= escape($column) ?></th><?php endforeach; ?></tr></thead><tbody>
             <?php if ($rows === []): ?><tr><td class="empty-cell" colspan="<?= count($module['columns']) ?>">No records found yet.</td></tr>
-            <?php else: foreach ($rows as $row): ?><tr><?php foreach ($row as $index => $cell): ?><td><?= $index === count($row) - 1 && in_array($view, ['members', 'staff', 'membership', 'payments', 'attendance', 'workouts', 'goals', 'food', 'shop'], true) ? '<span class="status-chip">' . escape((string) $cell) . '</span>' : escape((string) $cell) ?></td><?php endforeach; ?></tr><?php endforeach; endif; ?>
+            <?php else: foreach ($rows as $row): ?><tr><?php foreach ($row as $index => $cell): ?><?php if ($view === 'shop' && $index === 0): ?><td><?php if ((string) $cell !== ''): ?><img class="shop-product-thumb" src="<?= escape((string) $cell) ?>" alt="<?= escape((string) $row[1]) ?>" loading="lazy"><?php else: ?><span class="shop-product-placeholder" aria-label="No product photo">No photo</span><?php endif; ?></td><?php else: ?><td><?= $index === count($row) - 1 && in_array($view, ['members', 'staff', 'membership', 'payments', 'attendance', 'workouts', 'goals', 'food', 'shop'], true) ? '<span class="status-chip">' . escape((string) $cell) . '</span>' : escape((string) $cell) ?></td><?php endif; ?><?php endforeach; ?></tr><?php endforeach; endif; ?>
             </tbody></table></div>
         <?php endif; ?>
     </section>

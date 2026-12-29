@@ -19,6 +19,9 @@
                 @if(in_array(auth()->user()->role, ['admin', 'staff'], true))
                     <a class="nav-link {{ request()->routeIs('members.*') ? 'active' : '' }}" href="/members">Members</a>
                 @endif
+                @if(auth()->user()->role === 'member')
+                    <a class="nav-link {{ request()->routeIs('workouts.*') ? 'active' : '' }}" href="/my-workouts">My Workout Plans</a>
+                @endif
             </nav>
             <form class="mt-auto pt-4" method="post" action="/logout">
                 @csrf
@@ -38,5 +41,6 @@
     <main class="guest-shell">@yield('content')</main>
 @endauth
 <script src="/js/bootstrap.bundle.min.js" defer></script>
+<script src="/js/auth.js" defer></script>
 </body>
 </html>

@@ -457,6 +457,7 @@ body, .app-body { color: #e8edf6; background: #0d1527; }
     transform: translateX(-50%) skewX(-7deg);
 }
 .brand-logo-img { display: block; width: 150px; height: auto; object-fit: contain; }
+.auth-body:not(.login-page) .brand-logo-img { width: 180px; }
 .sidebar .brand-logo-img { width: 126px; }
 .login-brand-side .login-wordmark { top: 59px; width: 260px; max-width: 100%; height: auto; transform: translateX(-50%); }
 .login-wordmark .brand-logo-img { width: 100%; }
@@ -620,6 +621,9 @@ body, .app-body { color: #e8edf6; background: #0d1527; }
 .login-submit { min-height: 44px; font-size: 13px; }
 .login-facebook { min-height: 40px; font-size: 11px; }
 .login-switch { font-size: 11px; }
+.auth-form .input-wrap input.form-control { color: #edf2f8; background-color: #111a2a; }
+.auth-form .input-wrap input.form-control:focus { color: #edf2f8; background-color: #111a2a; }
+.auth-form .input-wrap input.form-control::placeholder { color: #8291a8; opacity: 1; }
 
 .module-heading { padding-bottom: 20px; border-bottom: 1px solid #27354c; }
 .module-search { display: flex; width: min(100%, 740px); margin: 16px 0 18px; }
@@ -738,3 +742,15 @@ body, .app-body { color: #e8edf6; background: #0d1527; }
     .progress-filter select { flex: 1 1 100%; width: 100%; }
     .progress-filter .button { width: 100%; }
 }
+
+.shop-product-thumb { display: block; width: 66px; height: 54px; border: 1px solid #34445c; border-radius: 7px; object-fit: cover; background: #1a263a; }
+.shop-product-placeholder { display: grid; width: 66px; height: 54px; place-items: center; border: 1px dashed #3a4a62; border-radius: 7px; color: #8fa0b7; background: #1a263a; font-size: 10px; }
+
+.password-toggle { display: grid; flex: 0 0 38px; place-items: center; padding: 0; border: 0; color: #93a1b5; background: transparent; cursor: pointer; }
+.password-toggle:hover, .password-toggle:focus-visible { color: #ffad32; }
+.password-toggle:focus-visible { outline: 2px solid #ff9900; outline-offset: -3px; }
+.password-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.password-toggle .eye-off, .password-toggle[aria-pressed="true"] .eye-on { display: none; }
+.password-toggle[aria-pressed="true"] .eye-off { display: block; }
+.login-home-link { display: inline-block; margin-bottom: 12px; color: #ffad32; font-size: 12px; font-weight: 700; text-decoration: none; }
+.login-home-link:hover, .login-home-link:focus-visible { color: #ffd08a; text-decoration: underline; }

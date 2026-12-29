@@ -55,10 +55,9 @@ class AuthController extends Controller
             'role' => 'member',
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect('/dashboard');
+        return redirect('/login')
+            ->with('status', 'Account created successfully. Log in with your new account.')
+            ->with('registered_email', $user->email);
     }
 
     public function logout(Request $request): RedirectResponse

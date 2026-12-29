@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
 
 $role = (string) ($user['role'] ?? 'member');
 $module = (string) ($_POST['module'] ?? '');
+$membershipAction = (string) ($_POST['membership_action'] ?? '');
 $allowed = [
     'members' => ['admin', 'staff'],
     'staff' => ['admin'],
@@ -17,6 +18,7 @@ $allowed = [
     'payments' => ['admin', 'staff'],
     'attendance' => ['admin', 'staff'],
     'workouts' => ['admin', 'staff'],
+    'my-workouts' => ['member'],
     'goals' => ['admin', 'member'],
     'progress' => ['admin', 'member'],
     'food' => ['admin'],
@@ -47,6 +49,7 @@ $memberId = static function (PDO $connection, string $value): int {
     return (int) $id;
 };
 
+$uploadedImagePath = null;
 try {
     $connection = db();
     if ($module === 'members' || $module === 'staff') {
@@ -62,6 +65,20 @@ try {
         if ($existing->fetch()) {
             throw new InvalidArgumentException('An account already uses that email address.');
         }
+        $membershipPlan = null;
+        if ($module === 'members' && $role === 'admin') {
+            $planId = filter_var($_POST['plan_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($planId === false || $planId < 1) {
+                throw new InvalidArgumentException('Select a membership plan for this member.');
+            }
+            $planQuery = $connection->prepare("SELECT id, duration, price FROM membership_plans WHERE id = :id AND status = 'Active'");
+            $planQuery->execute(['id' => $planId]);
+            $membershipPlan = $planQuery->fetch();
+            if (!$membershipPlan || !in_array($membershipPlan['duration'], ['Monthly', 'Quarterly', 'Annual'], true)) {
+                throw new InvalidArgumentException('Select an active monthly, quarterly, or annual membership plan.');
+            }
+            $connection->beginTransaction();
+        }
         $accountRole = $module === 'staff' ? 'staff' : 'member';
         $insert = $connection->prepare('INSERT INTO users (name, email, phone, password_hash, auth_provider, role) VALUES (:name, :email, :phone, :password_hash, \'password\', :role)');
         $insert->execute([
@@ -71,7 +88,25 @@ try {
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'role' => $accountRole,
         ]);
-    } elseif ($module === 'membership' && $role === 'admin') {
+        if ($membershipPlan !== null) {
+            $start = new DateTimeImmutable('today');
+            $end = match ($membershipPlan['duration']) {
+                'Quarterly' => $start->modify('+3 months'),
+                'Annual' => $start->modify('+1 year'),
+                default => $start->modify('+1 month'),
+            };
+            $membershipInsert = $connection->prepare('INSERT INTO member_memberships (member_id, plan_id, start_date, end_date, price, created_by) VALUES (:member_id, :plan_id, :start_date, :end_date, :price, :created_by)');
+            $membershipInsert->execute([
+                'member_id' => $connection->lastInsertId(),
+                'plan_id' => $membershipPlan['id'],
+                'start_date' => $start->format('Y-m-d'),
+                'end_date' => $end->format('Y-m-d'),
+                'price' => $membershipPlan['price'],
+                'created_by' => $user['id'],
+            ]);
+            $connection->commit();
+        }
+    } elseif ($module === 'membership' && $role === 'admin' && $membershipAction !== 'assign') {
         $name = $getText('plan_name');
         $duration = $getText('duration');
         $price = filter_var($_POST['price'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -99,8 +134,18 @@ try {
             'Annual' => $start->modify('+1 year'),
             default => $start->modify('+1 month'),
         };
+        $connection->beginTransaction();
+        $expireOld = $connection->prepare("UPDATE member_memberships SET status = 'Expired' WHERE member_id = :member_id AND status = 'Active' AND end_date < :start_date");
+        $expireOld->execute(['member_id' => $member, 'start_date' => $start->format('Y-m-d')]);
+        $stillActive = $connection->prepare("SELECT end_date FROM member_memberships WHERE member_id = :member_id AND status = 'Active' AND end_date >= :start_date ORDER BY end_date DESC LIMIT 1");
+        $stillActive->execute(['member_id' => $member, 'start_date' => $start->format('Y-m-d')]);
+        $activeMembership = $stillActive->fetch();
+        if ($activeMembership) {
+            throw new InvalidArgumentException('This member already has an active membership through ' . (string) $activeMembership['end_date'] . '. Choose a start date after it expires.');
+        }
         $insert = $connection->prepare('INSERT INTO member_memberships (member_id, plan_id, start_date, end_date, price, created_by) VALUES (:member_id, :plan_id, :start_date, :end_date, :price, :created_by)');
         $insert->execute(['member_id' => $member, 'plan_id' => $planId, 'start_date' => $start->format('Y-m-d'), 'end_date' => $end->format('Y-m-d'), 'price' => $plan['price'], 'created_by' => $user['id']]);
+        $connection->commit();
     } elseif ($module === 'payments') {
         $member = $memberId($connection, $getText('member_id'));
         $date = $getText('payment_date');
@@ -139,6 +184,26 @@ try {
             $assign = $connection->prepare('INSERT INTO member_workout_plans (member_id, workout_plan_id) VALUES (:member_id, :workout_plan_id)');
             $assign->execute(['member_id' => $member, 'workout_plan_id' => $connection->lastInsertId()]);
         }
+        $connection->commit();
+    } elseif ($module === 'my-workouts' && $role === 'member') {
+        $name = $getText('plan_name');
+        $focus = $getText('target');
+        $schedule = $getText('schedule');
+        $duration = $getText('duration');
+        if ($name === '' || $focus === '' || $schedule === '' || $duration === '' || strlen($name) > 120 || strlen($focus) > 80 || strlen($schedule) > 100 || strlen($duration) > 60) {
+            throw new InvalidArgumentException('Enter a plan name, focus, schedule, and duration.');
+        }
+        $connection->beginTransaction();
+        $insert = $connection->prepare('INSERT INTO workout_plans (plan_name, target, schedule, duration, created_by) VALUES (:plan_name, :target, :schedule, :duration, :created_by)');
+        $insert->execute([
+            'plan_name' => $name,
+            'target' => $focus,
+            'schedule' => $schedule,
+            'duration' => $duration,
+            'created_by' => $user['id'],
+        ]);
+        $assign = $connection->prepare('INSERT INTO member_workout_plans (member_id, workout_plan_id) VALUES (:member_id, :workout_plan_id)');
+        $assign->execute(['member_id' => $user['id'], 'workout_plan_id' => $connection->lastInsertId()]);
         $connection->commit();
     } elseif ($module === 'goals') {
         $member = $role === 'member' ? (int) $user['id'] : $memberId($connection, $getText('member_id'));
@@ -207,16 +272,62 @@ try {
         if ($name === '' || strlen($name) > 140 || $price === false || $price <= 0 || $stock === false || $stock < 0) {
             throw new InvalidArgumentException('Enter a product name, price, and stock quantity.');
         }
-        $insert = $connection->prepare('INSERT INTO shop_products (product_name, price, stock_quantity) VALUES (:product_name, :price, :stock_quantity)');
-        $insert->execute(['product_name' => $name, 'price' => $price, 'stock_quantity' => $stock]);
+
+        $image = $_FILES['product_image'] ?? null;
+        if (is_array($image) && (int) ($image['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ((int) ($image['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                throw new InvalidArgumentException('The product photo could not be uploaded. Choose an image under 5 MB.');
+            }
+            $temporaryPath = (string) ($image['tmp_name'] ?? '');
+            $imageSize = (int) ($image['size'] ?? 0);
+            if (!is_uploaded_file($temporaryPath) || $imageSize < 1 || $imageSize > 5 * 1024 * 1024) {
+                throw new InvalidArgumentException('Choose a product photo under 5 MB.');
+            }
+
+            $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($temporaryPath);
+            $extensions = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'image/gif' => 'gif',
+            ];
+            if (!is_string($mimeType) || !isset($extensions[$mimeType])) {
+                throw new InvalidArgumentException('Use a JPG, PNG, WEBP, or GIF product photo.');
+            }
+
+            $uploadDirectory = __DIR__ . '/assets/uploads/products';
+            if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
+                throw new RuntimeException('Could not create the product photo folder.');
+            }
+            $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mimeType];
+            if (!move_uploaded_file($temporaryPath, $uploadDirectory . '/' . $filename)) {
+                throw new RuntimeException('Could not store the product photo.');
+            }
+            $uploadedImagePath = 'assets/uploads/products/' . $filename;
+        }
+
+        $insert = $connection->prepare('INSERT INTO shop_products (product_name, price, stock_quantity, image_path) VALUES (:product_name, :price, :stock_quantity, :image_path)');
+        $insert->execute(['product_name' => $name, 'price' => $price, 'stock_quantity' => $stock, 'image_path' => $uploadedImagePath]);
     }
     set_flash('success', 'Saved successfully.');
 } catch (InvalidArgumentException $exception) {
+    if ($uploadedImagePath !== null) {
+        $storedImage = __DIR__ . '/' . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImagePath);
+        if (is_file($storedImage)) {
+            unlink($storedImage);
+        }
+    }
     if (isset($connection) && $connection instanceof PDO && $connection->inTransaction()) {
         $connection->rollBack();
     }
     set_flash('error', $exception->getMessage());
 } catch (Throwable $exception) {
+    if ($uploadedImagePath !== null) {
+        $storedImage = __DIR__ . '/' . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImagePath);
+        if (is_file($storedImage)) {
+            unlink($storedImage);
+        }
+    }
     if (isset($connection) && $connection instanceof PDO && $connection->inTransaction()) {
         $connection->rollBack();
     }
