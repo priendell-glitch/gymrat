@@ -1,0 +1,43 @@
+:root {
+    --gymrat-ink: #111a2a;
+    --gymrat-panel: #1f2b3f;
+    --gymrat-line: #344158;
+    --gymrat-orange: #ff9900;
+}
+
+body { min-height: 100vh; color: #edf2f8; background: var(--gymrat-ink); }
+a { color: #ffad2f; }
+a:hover { color: #ffc15d; }
+.gymrat-shell { display: flex; min-height: 100vh; }
+.gymrat-sidebar { position: sticky; top: 0; display: flex; width: 244px; min-width: 244px; height: 100vh; flex-direction: column; padding: 22px 17px; border-right: 1px solid var(--gymrat-line); background: #142033; }
+.gymrat-brand { display: grid; min-height: 76px; place-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--gymrat-line); }
+.gymrat-brand img { width: 148px; height: auto; }
+.gymrat-menu-label { margin: 4px 0 13px; color: #98a9c2; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.gymrat-sidebar .nav-link { border-radius: 6px; color: #d9e2ee; font-weight: 650; }
+.gymrat-sidebar .nav-link:hover, .gymrat-sidebar .nav-link.active { color: #fff; background: #f28b00; }
+.gymrat-main { width: min(100% - 244px, 1500px); margin: 0 auto; padding: 24px 30px 48px; }
+.online-dot { width: 8px; height: 8px; border-radius: 50%; background: #20cc77; }
+.stat-card, .welcome-panel, .table-card { border: 1px solid #2b3a51; border-radius: 10px; color: #edf2f8; background: var(--gymrat-panel); }
+.stat-card .card-body { display: flex; min-height: 128px; flex-direction: column; justify-content: space-between; }
+.stat-card strong { color: #fff; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.table-card { overflow: hidden; }
+.table { --bs-table-bg: transparent; --bs-table-color: #edf2f8; --bs-table-border-color: #344158; }
+.table thead th { color: #becadc; background: #26354c; }
+.btn-warning { --bs-btn-bg: var(--gymrat-orange); --bs-btn-border-color: var(--gymrat-orange); --bs-btn-hover-bg: #ec8700; --bs-btn-hover-border-color: #ec8700; color: #fff; }
+.guest-shell { display: grid; min-height: 100vh; place-items: center; padding: 28px; }
+.auth-card { display: grid; width: min(1120px, 100%); min-height: 620px; grid-template-columns: 1fr 1fr; border-radius: 18px; background: #111b2e; }
+.auth-brand { position: relative; display: flex; flex-direction: column; justify-content: center; background: var(--gymrat-panel); }
+.auth-logo { width: min(100%, 340px); height: auto; align-self: center; }
+.auth-footnote { margin-top: auto; color: #a8b3c4; }
+.auth-form-area { align-self: center; }
+.form-control { border-color: var(--gymrat-line); color: #edf2f8; background-color: #121b2b; }
+.form-control:focus { border-color: var(--gymrat-orange); color: #edf2f8; background-color: #121b2b; box-shadow: 0 0 0 .2rem rgb(255 153 0 / 18%); }
+@media (max-width: 760px) {
+    .gymrat-shell { display: block; }
+    .gymrat-sidebar { position: static; width: 100%; height: auto; min-width: 0; }
+    .gymrat-main { width: 100%; padding: 20px 16px 36px; }
+    .auth-card { min-height: 0; grid-template-columns: 1fr; }
+    .auth-brand { min-height: 230px; }
+    .auth-logo { width: 240px; }
+    .auth-footnote { margin-top: 30px; }
+}
