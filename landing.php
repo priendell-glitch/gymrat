@@ -15,6 +15,7 @@ if (current_user() !== null) {
     <title>GYMRAT · Train smarter</title>
     <link rel="stylesheet" href="framework/public/css/bootstrap.min.css">
     <link rel="stylesheet" href="framework/public/css/landing.css">
+    <link rel="stylesheet" href="framework/public/css/landing-theme.css">
 </head>
 <body class="landing-page">
 <header class="landing-header">

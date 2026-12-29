@@ -3,11 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#101827">
     <meta name="description" content="GYMRAT helps you manage your gym membership and keep track of your fitness journey.">
     <title>GYMRAT · Train smarter</title>
     <link rel="stylesheet" href="/css/bootstrap.min.css">
     <link rel="stylesheet" href="/css/landing.css">
+    <link rel="stylesheet" href="/css/landing-theme.css">
 </head>
 <body class="landing-page">
 <header class="landing-header">
